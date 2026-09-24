@@ -1,0 +1,72 @@
+version: 2
+
+models:
+  - name: int_order_items_enriched
+    description: >
+      One row per order line with its order, product and amounts. Lines
+      pointing at something that does not exist are dropped here.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [order_id, line_number]
+    columns:
+      - name: order_id
+        data_tests: [not_null]
+      - name: quantity
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "> 0"
+      - name: unit_price
+        description: Price charged, or the catalogue price when the export lost it.
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "> 0"
+      - name: price_from_catalogue
+        description: True when the price was recovered from the catalogue.
+        data_tests: [not_null]
+      - name: gross_amount
+        description: '{{ doc("gross_amount") }}'
+        data_tests: [not_null]
+      - name: discount_amount
+        description: '{{ doc("discount_amount") }}'
+        data_tests: [not_null]
+      - name: net_amount
+        description: '{{ doc("net_amount") }}'
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 0"
+
+  - name: int_customer_orders
+    description: 'One row per buying customer: first and last order, counts, lifetime revenue.'
+    columns:
+      - name: customer_id
+        description: '{{ doc("customer_id") }}'
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+      - name: orders_count
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "> 0"
+      - name: lifetime_revenue
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 0"
+      - name: first_order_date
+        data_tests: [not_null]
+      - name: last_order_date
+        data_tests: [not_null]

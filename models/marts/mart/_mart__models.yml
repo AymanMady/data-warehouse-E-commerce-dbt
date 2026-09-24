@@ -1,0 +1,153 @@
+version: 2
+
+models:
+  - name: mart_monthly_revenue
+    description: 'One row per month: revenue, orders, average order value, growth, running total.'
+    columns:
+      - name: year_month
+        description: 'YYYY-MM.'
+        data_tests: [unique, not_null]
+      - name: month_start_date
+        data_tests: [unique, not_null]
+      - name: orders
+        description: Distinct orders that earned revenue.
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 0"
+      - name: revenue
+        description: Net revenue, cancelled and returned orders excluded.
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 0"
+      - name: average_order_value
+        description: revenue / distinct orders.
+      - name: revenue_growth_pct
+        description: Growth against the previous month. NULL for the first month.
+      - name: revenue_yoy_growth_pct
+        description: Growth against the same month last year. NULL for the first twelve months.
+      - name: revenue_running_total
+        description: Cumulative revenue since the first month.
+        data_tests: [not_null]
+
+  - name: mart_product_performance
+    description: One row per product sold, with rank, share of revenue and ABC class.
+    columns:
+      - name: product_id
+        description: '{{ doc("product_id") }}'
+        data_tests: [unique, not_null]
+      - name: revenue
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 0"
+      - name: revenue_share_pct
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 100
+                inclusive: true
+      - name: abc_class
+        description: 'A, B or C, cut at 80% and 95% of cumulative revenue.'
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['A', 'B', 'C']
+      - name: rank_in_category
+        data_tests: [not_null]
+      - name: average_markdown_pct
+        description: Average gap between catalogue price and price charged.
+
+  - name: mart_customer_rfm
+    description: One row per buying customer, scored 1 to 5 on Recency, Frequency and Monetary.
+    columns:
+      - name: customer_sk
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_sk
+      - name: customer_id
+        data_tests: [unique, not_null]
+      - name: recency_days
+        description: Days between the customer's last order and the most recent order in the warehouse.
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 0"
+      - name: frequency
+        description: Number of revenue orders.
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "> 0"
+      - name: monetary
+        description: Lifetime net revenue.
+        data_tests: [not_null]
+      - name: recency_score
+        description: 1 to 5, where 5 means ordered most recently.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+                max_value: 5
+                inclusive: true
+      - name: frequency_score
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+                max_value: 5
+                inclusive: true
+      - name: monetary_score
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+                max_value: 5
+                inclusive: true
+      - name: rfm_label
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Champion', 'Loyal', 'New or occasional', 'At risk', 'Lost', 'Needs attention']
+
+  - name: mart_store_performance
+    description: 'One row per store: revenue, orders, average order value, cancellation rate.'
+    columns:
+      - name: store_id
+        description: '{{ doc("store_id") }}'
+        data_tests: [unique, not_null]
+      - name: channel
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['online', 'retail']
+      - name: revenue
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 0"
+      - name: cancellation_rate_pct
+        description: Share of orders cancelled or returned, in percent.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 100
+                inclusive: true
+      - name: revenue_rank
+        data_tests: [unique, not_null]

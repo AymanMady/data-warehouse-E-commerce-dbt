@@ -1,0 +1,30 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: >
+      The landing zone loaded by src/load_raw.py: an untyped copy of the source
+      CSVs. Only stg_* models may read it, so a renamed source column means one
+      model to fix.
+
+    # Read by `dbt source freshness`, written by the loader
+    loaded_at_field: _loaded_at
+    freshness:
+      warn_after: {count: 24, period: hour}
+      error_after: {count: 72, period: hour}
+
+    tables:
+      - name: customers
+        description: One row per customer, as exported. Duplicated ids and uppercase emails included.
+        columns:
+          - name: customer_id
+            description: Source identifier. Not unique here.
+      - name: products
+        description: The product catalogue. Prices come in three formats.
+      - name: stores
+        description: Physical shops and online storefronts.
+      - name: orders
+        description: One row per order header.
+      - name: order_items
+        description: One row per order line. The grain of the fact table.

@@ -1,0 +1,208 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: Calendar dimension, one row per day, generated from a date spine.
+    columns:
+      - name: date_key
+        description: '{{ doc("date_key") }}'
+        data_tests: [unique, not_null]
+      - name: date_day
+        description: The date itself.
+        data_tests: [unique, not_null]
+      - name: year_month
+        description: 'YYYY-MM. Sorts chronologically, unlike a month name.'
+        data_tests: [not_null]
+      - name: day_of_week
+        description: ISO day of week, Monday = 1 through Sunday = 7.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+                max_value: 7
+                inclusive: true
+      - name: is_weekend
+        data_tests: [not_null]
+      - name: is_holiday_season
+        description: True in November and December.
+        data_tests: [not_null]
+
+  - name: dim_customer
+    description: >
+      One row per customer, including those who have never ordered. Type 1: a
+      change overwrites the previous value.
+    columns:
+      - name: customer_sk
+        description: '{{ doc("surrogate_key") }}'
+        data_tests: [unique, not_null]
+      - name: customer_id
+        description: '{{ doc("customer_id") }}'
+        data_tests: [unique, not_null]
+      - name: email
+        data_tests: [unique, not_null]
+      - name: country
+        data_tests: [not_null]
+      - name: region
+        description: Sales region, from the country_regions seed.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Western Europe', 'North Africa', 'West Africa', 'North America', 'Unknown']
+      - name: orders_count
+        description: Number of revenue orders. Zero for a prospect.
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 0"
+      - name: lifetime_revenue
+        description: Net revenue across every non-cancelled, non-returned order.
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 0"
+      - name: customer_segment
+        description: 'Prospect, One-off, Repeat (2-4), Loyal (5+), VIP (10+ orders and 3000 EUR).'
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Prospect', 'One-off', 'Repeat', 'Loyal', 'VIP']
+      - name: has_ordered
+        data_tests: [not_null]
+
+  - name: dim_product
+    description: One row per catalogue product, with its category and price band.
+    columns:
+      - name: product_sk
+        description: '{{ doc("surrogate_key") }}'
+        data_tests: [unique, not_null]
+      - name: product_id
+        description: '{{ doc("product_id") }}'
+        data_tests: [unique, not_null]
+      - name: category
+        data_tests: [not_null]
+      - name: catalogue_price
+        description: Listed price. The price actually charged lives on the fact row.
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "> 0"
+      - name: price_band
+        description: 'Budget (< 50), Standard (< 150), Premium (< 350), High-end (350+).'
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Budget', 'Standard', 'Premium', 'High-end']
+
+  - name: dim_store
+    description: One row per store. Online storefronts are stores too.
+    columns:
+      - name: store_sk
+        description: '{{ doc("surrogate_key") }}'
+        data_tests: [unique, not_null]
+      - name: store_id
+        description: '{{ doc("store_id") }}'
+        data_tests: [unique, not_null]
+      - name: store_name
+        data_tests: [not_null]
+      - name: channel
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['online', 'retail']
+      - name: is_online
+        data_tests: [not_null]
+
+  - name: fact_sales
+    description: >
+      One row per order line, with foreign keys to the four dimensions and the
+      additive measures. Cancelled and returned lines are kept.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [order_id, line_number]
+    columns:
+      - name: sales_key
+        description: Hashed from order_id and line_number.
+        data_tests: [unique, not_null]
+      - name: date_key
+        description: '{{ doc("date_key") }}'
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: customer_sk
+        description: Who bought. Foreign key to dim_customer.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_sk
+      - name: product_sk
+        description: What was bought. Foreign key to dim_product.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_sk
+      - name: store_sk
+        description: Where it was bought. Foreign key to dim_store.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_store')
+                field: store_sk
+      - name: order_id
+        description: '{{ doc("order_id") }}'
+        data_tests: [not_null]
+      - name: order_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['delivered', 'shipped', 'pending', 'cancelled', 'returned']
+      - name: is_revenue_order
+        description: '{{ doc("is_revenue_order") }}'
+        data_tests: [not_null]
+      - name: quantity
+        description: Units on the line, always strictly positive.
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "> 0"
+      - name: gross_amount
+        description: '{{ doc("gross_amount") }}'
+        data_tests: [not_null]
+      - name: discount_amount
+        description: '{{ doc("discount_amount") }}'
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 0"
+      - name: net_amount
+        description: '{{ doc("net_amount") }}'
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 0"
+      - name: revenue_amount
+        description: net_amount for a revenue order, 0 otherwise. Sum this for revenue.
+        data_tests: [not_null]
+      - name: dbt_loaded_at
+        description: When dbt built this row.
+        data_tests: [not_null]

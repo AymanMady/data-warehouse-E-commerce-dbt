@@ -1,0 +1,150 @@
+version: 2
+
+models:
+  - name: stg_customers
+    description: One clean row per customer. No email means no row; the most recent row wins.
+    columns:
+      - name: customer_id
+        description: '{{ doc("customer_id") }}'
+        data_tests: [unique, not_null]
+      - name: email
+        description: Lowercased business key.
+        data_tests: [unique, not_null]
+      - name: full_name
+        description: First and last name, title-cased.
+      - name: country
+        description: Never NULL - an unknown country is stored as 'Unknown'.
+        data_tests: [not_null]
+      - name: signup_date
+        description: Parsed from three source formats.
+        data_tests: [not_null]
+
+  - name: stg_products
+    description: One clean row per product. Products without a positive price are dropped.
+    columns:
+      - name: product_id
+        description: '{{ doc("product_id") }}'
+        data_tests: [unique, not_null]
+      - name: product_name
+        data_tests: [not_null]
+      - name: category
+        description: Title-cased, 'Unknown' when the source is empty.
+        data_tests: [not_null]
+      - name: unit_price
+        description: Catalogue price in euros.
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "> 0"
+      - name: is_active
+        description: Whether the product is still sold.
+        data_tests: [not_null]
+
+  - name: stg_stores
+    description: One clean row per store, online or physical.
+    columns:
+      - name: store_id
+        description: '{{ doc("store_id") }}'
+        data_tests: [unique, not_null]
+      - name: store_name
+        data_tests: [not_null]
+      - name: channel
+        description: Normalised to lowercase.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['online', 'retail']
+
+  - name: stg_orders
+    description: One clean row per order header. Orders with an unreadable date are dropped.
+    columns:
+      - name: order_id
+        description: '{{ doc("order_id") }}'
+        data_tests: [unique, not_null]
+      - name: customer_id
+        description: Who ordered. Still points at unknown customers at this stage.
+        data_tests:
+          - not_null
+          # Warns rather than fails: the source contains an order from a
+          # customer who does not exist. Staging measures it, the intermediate
+          # layer drops it, and the same test on fact_sales is an error.
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+              config:
+                severity: warn
+      - name: store_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_stores')
+                field: store_id
+              config:
+                severity: warn
+      - name: order_date
+        data_tests: [not_null]
+      - name: order_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['delivered', 'shipped', 'pending', 'cancelled', 'returned']
+      - name: payment_method
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['card', 'paypal', 'transfer', 'cash']
+      - name: is_revenue_order
+        description: '{{ doc("is_revenue_order") }}'
+        data_tests: [not_null]
+
+  - name: stg_order_items
+    description: One clean row per order line. Impossible quantities are dropped.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [order_id, line_number]
+    columns:
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_orders')
+                field: order_id
+              config:
+                severity: warn
+      - name: line_number
+        description: Position of the line inside its order.
+        data_tests: [not_null]
+      - name: product_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_products')
+                field: product_id
+              config:
+                severity: warn
+      - name: quantity
+        description: Units ordered, always strictly positive.
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "> 0"
+      - name: unit_price
+        description: Price charged on the line. NULL when the export lost it.
+      - name: discount_rate
+        description: Fraction between 0 and 1. An empty cell means no discount.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+                inclusive: true

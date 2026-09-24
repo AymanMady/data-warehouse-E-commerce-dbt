@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.ruff_cache/
+
+# Local config: secrets and machine-specific ports live here, never in git
+.env
+.env.local
+
+# dbt
+target/
+dbt_packages/
+logs/
+.user.yml
+
+# Generated data: reproducible with `make data`
+data/raw/*.csv
+
+# Personal notes, not part of the project
+LEARNING.md
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

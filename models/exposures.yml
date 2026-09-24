@@ -1,0 +1,31 @@
+version: 2
+
+# Exposures name what the warehouse feeds. They appear in the lineage graph,
+# and `dbt build --select +exposure:monthly_business_review` rebuilds exactly
+# what one dashboard needs.
+
+exposures:
+  - name: monthly_business_review
+    label: Monthly business review
+    type: dashboard
+    maturity: high
+    url: http://localhost:8082
+    description: 'The monthly deck: revenue, growth, store ranking.'
+    depends_on:
+      - ref('mart_monthly_revenue')
+      - ref('mart_store_performance')
+    owner:
+      name: Analytics
+      email: analytics@example.com
+
+  - name: customer_campaigns
+    label: Customer campaign lists
+    type: application
+    maturity: medium
+    description: Campaign target lists, pulled from the RFM segmentation.
+    depends_on:
+      - ref('mart_customer_rfm')
+      - ref('dim_customer')
+    owner:
+      name: Marketing
+      email: marketing@example.com

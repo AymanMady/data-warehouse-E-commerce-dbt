@@ -1,0 +1,21 @@
+# Tooling configuration. The project is run through the Makefile, not installed
+# as a package, so there is no [project] table here on purpose.
+#
+# Python only extracts and loads here; the transformations and their tests live
+# in dbt, so there is no pytest section either.
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # import sorting
+    "UP",   # outdated syntax
+    "B",    # likely bugs
+    "C4",   # comprehensions
+    "SIM",  # needless complexity
+]

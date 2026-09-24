@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Lint
+        run: ruff check .
+
+  warehouse:
+    name: Build and test the warehouse
+    runs-on: ubuntu-latest
+
+    # The real PostgreSQL the warehouse is built in. Mapped to 5434 to match
+    # the port the project uses everywhere else.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: dwh
+          POSTGRES_PASSWORD: dwh
+          POSTGRES_DB: ecommerce
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U dwh -d ecommerce"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      POSTGRES_USER: dwh
+      POSTGRES_PASSWORD: dwh
+      POSTGRES_DB: ecommerce
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: 5434
+      # profiles.yml lives in the project, not in ~/.dbt/
+      DBT_PROFILES_DIR: .
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Install the dbt packages
+        run: dbt deps
+
+      - name: Generate the raw CSV files
+        run: python scripts/generate_raw_data.py
+
+      - name: Load the raw layer
+        run: python -m src.load_raw
+
+      # Runs every model and all 175 tests. A failing test fails the build,
+      # so a broken warehouse never reaches main.
+      - name: Build and test the warehouse
+        run: dbt build
+
+      - name: Check source freshness
+        run: dbt source freshness
+
+      - name: Generate the documentation
+        run: dbt docs generate
+
+      - name: Upload the documentation site
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbt-docs
+          path: |
+            target/index.html
+            target/manifest.json
+            target/catalog.json

@@ -1,0 +1,67 @@
+name: 'ecommerce_dwh'
+version: '2.0.0'
+config-version: 2
+
+profile: 'ecommerce_dwh'
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+analysis-paths: ["analyses"]
+snapshot-paths: ["snapshots"]
+# Reusable {% docs %} blocks, referenced from the YAML with {{ doc("...") }}
+docs-paths: ["docs"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+# Read by the models with {{ var('...') }}
+vars:
+  # Range covered by dim_date. Wider than the data on purpose.
+  date_start: '2023-01-01'
+  date_end: '2027-12-31'
+  # Statuses that earn no revenue
+  non_revenue_statuses: ['cancelled', 'returned']
+
+models:
+  ecommerce_dwh:
+    # Copy the YAML descriptions into PostgreSQL as COMMENT ON
+    +persist_docs:
+      relation: true
+      columns: true
+
+    staging:
+      # Tables, not views: PostgreSQL has no statistics for a view full of
+      # regexes, picks nested loops, and a three-table join takes 20 seconds
+      # instead of 40 ms. On a columnar warehouse, views would be better.
+      +materialized: table
+      +schema: staging
+
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+
+    marts:
+      warehouse:
+        +materialized: table
+        +schema: warehouse
+      mart:
+        +materialized: table
+        +schema: mart
+
+seeds:
+  ecommerce_dwh:
+    +schema: staging
+    country_regions:
+      +column_types:
+        country: varchar(80)
+        region: varchar(40)
+
+tests:
+  ecommerce_dwh:
+    # Failing rows are written to a table you can query:
+    #   select * from test_failures.<test_name>
+    +store_failures: true
+    +schema: test_failures

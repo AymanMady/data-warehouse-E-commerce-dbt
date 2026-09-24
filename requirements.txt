@@ -1,0 +1,6 @@
+# dbt 1.12 needs Python 3.9-3.12, so the Makefile builds the venv with
+# python3.12 explicitly (override with `make install PYTHON_BIN=...`).
+dbt-core==1.12.5
+dbt-postgres==1.11.0
+psycopg2-binary==2.9.13
+python-dotenv==1.2.3

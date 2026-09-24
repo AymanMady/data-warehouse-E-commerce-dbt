@@ -1,0 +1,12 @@
+version: 2
+
+seeds:
+  - name: country_regions
+    description: >
+      Country to sales region mapping. A seed rather than a source: small,
+      maintained by hand, and owned by the analytics team.
+    columns:
+      - name: country
+        data_tests: [unique, not_null]
+      - name: region
+        data_tests: [not_null]
