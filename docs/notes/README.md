@@ -6,3 +6,4 @@ applying) in this project. Each note is self-contained.
 - [Orchestration best practices](orchestration-best-practices.md) — designing DAGs that are easy to operate
 - [Configuration management](configuration-management.md) — separating code, configuration and secrets
 - [CI for data projects](ci-for-data-projects.md) — what to run on every pull request
+- [Incident runbook](incident-runbook.md) — steps to follow when the pipeline fails
