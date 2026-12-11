@@ -12,3 +12,4 @@ applying) in this project. Each note is self-contained.
 - [Naming conventions](naming-conventions.md) — tables, columns and files
 - [Data lineage](data-lineage.md) — knowing where each dataset comes from and what it feeds
 - [Spark join strategies](spark-join-strategies.md) — broadcast, sort-merge and shuffle hash joins
+- [Consumer lag](consumer-lag.md) — the main health signal of a streaming consumer
