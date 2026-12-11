@@ -10,3 +10,4 @@ applying) in this project. Each note is self-contained.
 - [Data retention](data-retention.md) — how long each layer keeps data
 - [Handling personal data](pii-handling.md) — minimisation, pseudonymisation and access
 - [Naming conventions](naming-conventions.md) — tables, columns and files
+- [Data lineage](data-lineage.md) — knowing where each dataset comes from and what it feeds
