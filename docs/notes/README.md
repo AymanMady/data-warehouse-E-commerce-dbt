@@ -11,3 +11,4 @@ applying) in this project. Each note is self-contained.
 - [Handling personal data](pii-handling.md) — minimisation, pseudonymisation and access
 - [Naming conventions](naming-conventions.md) — tables, columns and files
 - [Data lineage](data-lineage.md) — knowing where each dataset comes from and what it feeds
+- [Spark join strategies](spark-join-strategies.md) — broadcast, sort-merge and shuffle hash joins
