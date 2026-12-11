@@ -8,3 +8,4 @@ applying) in this project. Each note is self-contained.
 - [CI for data projects](ci-for-data-projects.md) — what to run on every pull request
 - [Incident runbook](incident-runbook.md) — steps to follow when the pipeline fails
 - [Data retention](data-retention.md) — how long each layer keeps data
+- [Handling personal data](pii-handling.md) — minimisation, pseudonymisation and access
