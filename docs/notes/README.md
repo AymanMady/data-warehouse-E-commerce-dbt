@@ -18,3 +18,4 @@ applying) in this project. Each note is self-contained.
 - [Upserts](upserts.md) — insert new rows and update existing ones in one statement
 - [Change data capture](change-data-capture.md) — streaming database changes instead of polling
 - [Retries and backoff](retries-and-backoff.md) — recovering from transient failures
+- [Late-arriving data](late-arriving-data.md) — event time, watermarks and corrections
