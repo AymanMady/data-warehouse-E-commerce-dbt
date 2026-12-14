@@ -17,3 +17,4 @@ applying) in this project. Each note is self-contained.
 - [Surrogate keys](surrogate-keys.md) — why and how to generate warehouse keys
 - [Upserts](upserts.md) — insert new rows and update existing ones in one statement
 - [Change data capture](change-data-capture.md) — streaming database changes instead of polling
+- [Retries and backoff](retries-and-backoff.md) — recovering from transient failures
