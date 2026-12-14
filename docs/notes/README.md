@@ -15,3 +15,4 @@ applying) in this project. Each note is self-contained.
 - [Consumer lag](consumer-lag.md) — the main health signal of a streaming consumer
 - [Testing data pipelines](testing-data-pipelines.md) — unit, integration and data tests
 - [Surrogate keys](surrogate-keys.md) — why and how to generate warehouse keys
+- [Upserts](upserts.md) — insert new rows and update existing ones in one statement
