@@ -16,3 +16,4 @@ applying) in this project. Each note is self-contained.
 - [Testing data pipelines](testing-data-pipelines.md) — unit, integration and data tests
 - [Surrogate keys](surrogate-keys.md) — why and how to generate warehouse keys
 - [Upserts](upserts.md) — insert new rows and update existing ones in one statement
+- [Change data capture](change-data-capture.md) — streaming database changes instead of polling
