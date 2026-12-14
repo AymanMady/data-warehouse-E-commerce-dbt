@@ -14,3 +14,4 @@ applying) in this project. Each note is self-contained.
 - [Spark join strategies](spark-join-strategies.md) — broadcast, sort-merge and shuffle hash joins
 - [Consumer lag](consumer-lag.md) — the main health signal of a streaming consumer
 - [Testing data pipelines](testing-data-pipelines.md) — unit, integration and data tests
+- [Surrogate keys](surrogate-keys.md) — why and how to generate warehouse keys
